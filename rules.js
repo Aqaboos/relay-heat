@@ -49,6 +49,11 @@ const RelayRules = (() => {
     };
   }
 
+  function previewRoute(round, route) {
+    const heat = Math.max(0, round.heat + route.heat);
+    return { heat, overheats: heat > HEAT_LIMIT };
+  }
+
   function act(round, choice, now) {
     const view = roundView(round, now);
     if (!view.canAct) return round;
@@ -61,8 +66,8 @@ const RelayRules = (() => {
     }
     const route = view.routes[['left', 'right'].indexOf(choice)];
     if (!route) return round;
-    const heat = Math.max(0, round.heat + route.heat);
-    if (heat > HEAT_LIMIT) {
+    const { heat, overheats } = previewRoute(round, route);
+    if (overheats) {
       return {
         ...round, lastBeat, heat: 0, cargo: 0,
         feedback: `Overheated. Lost ${round.cargo} at-risk points.`,
@@ -74,7 +79,7 @@ const RelayRules = (() => {
     };
   }
 
-  return { ROUND_MS, BEAT_MS, BEATS, HEAT_LIMIT, BOOTH_SEED, createRound, roundView, act };
+  return { ROUND_MS, BEAT_MS, BEATS, HEAT_LIMIT, BOOTH_SEED, createRound, roundView, previewRoute, act };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = RelayRules;

@@ -10,7 +10,7 @@ Open `index.html` in a current browser, or run the loopback kiosk for persistent
 python kiosk.py
 ```
 
-Open [the kiosk](http://127.0.0.1:8767/) and optionally [the live display](http://127.0.0.1:8767/?display=1) on a second display in the same browser profile. Use one game tab per booth. The display mirrors the clock, signal, heat and score, and shows the top eight after plays. Use the left and right arrows or the route buttons to choose a route. Use Space or the Bank button to bank. The screen accepts one choice every three seconds. Tap **Next player** to clear the round and pass the controls. A player can optionally save one score under up to three letters or digits.
+Open [the kiosk](http://127.0.0.1:8767/) and optionally [the live display](http://127.0.0.1:8767/?display=1) in a separate window on a second display in the same browser profile. Use one visible game window per booth. The display mirrors the clock, signal, heat and score, and shows the top eight after plays. Use the left and right arrows or the route buttons to choose a route. Use Space or the Bank button to bank. The screen accepts one choice every three seconds. Cards preview resulting heat or points lost to overload, and the final signal reminds players when to bank. Tap **Next player** to clear the round and pass the controls. A player can optionally save one score under up to three letters or digits.
 
 The loopback launcher uses Python 3.10+ and the standard library. It supports offline play and live updates between tabs on the same origin. If a game tab stops updating during a round, the second screen returns to its waiting state. Scores are stored in the browser profile. A static export works at a host root or a repository subpath.
 
@@ -30,6 +30,7 @@ python -m pip install playwright==1.65.2
 python -B test/browser_checks.py
 python -B test/spectator_checks.py
 python -B test/site_checks.py
+python -B test/decision_checks.py
 ```
 
 The browser checks use installed Microsoft Edge by default. Use `--channel chrome` if Chrome is installed. Browser tests use a simulated clock to cover consecutive rounds, and the demo uses a full wall-clock round.

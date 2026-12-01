@@ -1,7 +1,7 @@
 'use strict';
 
 const byId = id => document.getElementById(id);
-const { BEATS, HEAT_LIMIT, createRound, roundView, act } = RelayRules;
+const { BEATS, HEAT_LIMIT, createRound, roundView, previewRoute, act } = RelayRules;
 const displayOnly = new URLSearchParams(location.search).get('display') === '1';
 const scoreKey = 'relay-heat:scores:v1';
 const maxScores = 8;
@@ -118,16 +118,31 @@ function setScreen(next) {
   for (const id of ['briefing', 'arena', 'finish']) byId(id).hidden = id !== next;
 }
 
-function showRoutes(routes, heat) {
-  routes.forEach((route, index) => {
+function showChoices(view) {
+  const finalSignal = view.beat === BEATS - 1;
+  const cargo = round.cargo.toLocaleString('en-US');
+  view.routes.forEach((route, index) => {
     const button = routeButtons[index];
-    const overheats = heat + route.heat > HEAT_LIMIT;
+    const { heat, overheats } = previewRoute(round, route);
     const delta = route.heat < 0 ? String(route.heat) : `+${route.heat}`;
     button.classList.toggle('risk', overheats);
     button.querySelector('.route-title').textContent = route.title;
-    button.querySelector('.route-stats').textContent =
-      `+${route.points} pts · Heat ${delta}${overheats ? ' · Overheats' : ''}`;
+    button.querySelector('.route-stats').textContent = `+${route.points} pts · Heat ${delta}`;
+    const outcome = overheats
+      ? `Overheats · lose ${cargo} points`
+      : finalSignal ? 'Unbanked at the buzzer' : `Heat ${heat} / ${HEAT_LIMIT} after route.`;
+    button.querySelector('.route-outcome').textContent = outcome;
   });
+  bankButton.querySelector('.bank-label').textContent = round.cargo ? `Bank ${cargo}` : 'Bank';
+}
+
+function signalPrompt(view) {
+  if (!view.canAct) return round.feedback;
+  if (view.beat !== BEATS - 1) return 'Choose one route or bank this signal.';
+  const cargo = round.cargo.toLocaleString('en-US');
+  return round.cargo
+    ? `Final signal. Bank ${cargo} points before the buzzer.`
+    : 'Final signal. Only banked points count.';
 }
 
 function renderRound(now) {
@@ -139,15 +154,18 @@ function renderRound(now) {
   timer.textContent = (Math.ceil(view.remaining / 100) / 10).toFixed(1);
   timer.classList.toggle('urgent', view.remaining <= 6000);
   signalTime.value = view.signalRemaining;
-  const changed = renderedBeat !== view.beat || renderedState !== round;
+  const newSignal = renderedBeat !== view.beat;
+  const changed = newSignal || renderedState !== round;
+  if (newSignal) showChoices(view);
   if (changed) {
-    showRoutes(view.routes, round.heat);
     byId('signal-label').textContent = `Signal ${view.beat + 1} / ${BEATS}`;
     byId('heat-number').textContent = `${round.heat} / ${HEAT_LIMIT}`;
     heatBars.forEach((bar, index) => bar.classList.toggle('on', index < round.heat));
     byId('banked').textContent = round.banked.toLocaleString('en-US');
     byId('cargo').textContent = round.cargo.toLocaleString('en-US');
-    byId('feedback').textContent = view.canAct ? 'Choose one route or bank this signal.' : round.feedback;
+    const feedback = byId('feedback');
+    const prompt = signalPrompt(view);
+    if (feedback.textContent !== prompt) feedback.textContent = prompt;
     inputButtons.forEach(button => button.setAttribute('aria-disabled', String(!view.canAct)));
     renderedBeat = view.beat;
     renderedState = round;

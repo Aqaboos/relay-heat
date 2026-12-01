@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { createRound, roundView, act } = require('../rules.js');
+const { createRound, roundView, previewRoute, act } = require('../rules.js');
 
 const startedAt = 100_000;
 const seed = 42;
@@ -108,6 +108,28 @@ test('a cooling route still earns cargo and cannot drop heat below zero', () => 
   const cooled = act(round, index === 0 ? 'left' : 'right', startedAt);
   assert.equal(cooled.heat, 0);
   assert.equal(cooled.cargo, routes[index].points);
+});
+
+test('route forecasts agree with applied moves for every signal and starting heat', () => {
+  for (let elapsed = 0; elapsed < roundLength; elapsed += beatLength) {
+    const now = startedAt + elapsed;
+    for (let heat = 0; heat <= 6; heat++) {
+      const round = { ...createRound(startedAt), heat, banked: 70, cargo: 40 };
+      const { routes } = roundView(round, now);
+      for (const [index, choice] of ['left', 'right'].entries()) {
+        const route = routes[index];
+        const forecast = previewRoute(round, route);
+        const result = act(round, choice, now);
+        assert.deepEqual(forecast, {
+          heat: Math.max(0, heat + route.heat),
+          overheats: heat + route.heat > 6,
+        });
+        assert.equal(result.heat, forecast.overheats ? 0 : forecast.heat);
+        assert.equal(result.cargo, forecast.overheats ? 0 : round.cargo + route.points);
+        assert.equal(result.banked, round.banked);
+      }
+    }
+  }
 });
 
 test('a finished round cannot bank late cargo and a fresh round clears prior state', () => {

@@ -1,10 +1,14 @@
 'use strict';
 
 const byId = id => document.getElementById(id);
-const { BEATS, HEAT_LIMIT, createRound, roundView, previewRoute, act } = RelayRules;
+const {
+  BEATS, HEAT_LIMIT, createRound, roundView, previewRoute, act,
+  boothDay, topScoresFor, retainLeaderboards,
+} = RelayRules;
 const displayOnly = new URLSearchParams(location.search).get('display') === '1';
-const scoreKey = 'relay-heat:scores:v1';
-const maxScores = 8;
+const legacyScoreKey = 'relay-heat:scores:v1';
+const scoreKey = 'relay-heat:scores:v2';
+const scoreFilters = { today: byId('scores-today'), all: byId('scores-all') };
 const sitePath = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
 const liveIntervalMs = 250;
 const liveTimeoutMs = 2500;
@@ -24,6 +28,9 @@ let renderedState = null;
 let recorded = false;
 let volatileScores = [];
 let storageUnavailable = false;
+let scorePeriod = 'today';
+let scoreDay;
+let scoreRollover = 0;
 let broadcastAt = -Infinity;
 let spectatorTimeout = 0;
 
@@ -77,27 +84,43 @@ function showSpectator(update) {
   }
 }
 
-function getScores() {
-  if (storageUnavailable) return volatileScores;
+function parseScores(contents) {
+  if (contents === null) return null;
   try {
-    const parsed = JSON.parse(localStorage.getItem(scoreKey) || '[]');
-    if (!Array.isArray(parsed)) return volatileScores;
+    const parsed = JSON.parse(contents);
+    if (!Array.isArray(parsed)) return null;
     return parsed.filter(item => item && /^[A-Z0-9]{1,3}$/.test(item.initials)
       && Number.isSafeInteger(item.score) && item.score > 0
       && Number.isFinite(item.recordedAt));
+  } catch {
+    return null;
+  }
+}
+
+function getScores() {
+  if (storageUnavailable) return volatileScores;
+  try {
+    return parseScores(localStorage.getItem(scoreKey))
+      ?? parseScores(localStorage.getItem(legacyScoreKey))
+      ?? [];
   } catch {
     storageUnavailable = true;
     return volatileScores;
   }
 }
 
-function rankScores(scores) {
-  return scores.slice().sort((a, b) => b.score - a.score || a.recordedAt - b.recordedAt)
-    .slice(0, maxScores);
+function scheduleScoreRollover(now) {
+  clearTimeout(scoreRollover);
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  scoreRollover = setTimeout(showScores, midnight.getTime() - now);
 }
 
 function showScores() {
-  const scores = rankScores(getScores());
+  const now = Date.now();
+  scoreDay = boothDay(now);
+  scheduleScoreRollover(now);
+  const scores = topScoresFor(getScores(), scorePeriod, now);
   const items = scores.map((entry, index) => {
     const item = document.createElement('li');
     const rank = document.createElement('span');
@@ -110,7 +133,9 @@ function showScores() {
     return item;
   });
   byId('leaderboard').replaceChildren(...items);
-  byId('scores-empty').hidden = !!items.length;
+  const empty = byId('scores-empty');
+  empty.textContent = scorePeriod === 'today' ? 'No scores yet today.' : 'The first score is up for grabs.';
+  empty.hidden = !!items.length;
 }
 
 function setScreen(next) {
@@ -222,14 +247,21 @@ function saveScore(event) {
     input.focus();
     return;
   }
-  const entry = { initials, score: round.banked, recordedAt: Date.now() };
-  volatileScores = rankScores([...getScores(), entry]);
-  let message = volatileScores.includes(entry) ? 'Score saved on this browser.' : 'That score is outside the top eight.';
+  const now = Date.now();
+  const entry = { initials, score: round.banked, recordedAt: now };
+  volatileScores = retainLeaderboards([...getScores(), entry], now);
+  const placements = [];
+  if (topScoresFor(volatileScores, 'today', now).includes(entry)) placements.push('Today');
+  if (topScoresFor(volatileScores, 'all', now).includes(entry)) placements.push('All time');
+  const boards = placements.join(' and ');
+  let message = boards ? `Score saved to ${boards}.` : 'That score is outside the top eight.';
   try {
     localStorage.setItem(scoreKey, JSON.stringify(volatileScores));
   } catch {
     storageUnavailable = true;
-    message = 'This browser blocked storage. Scores can only show on this tab until reload.';
+    message = boards
+      ? `This browser blocked storage. Score shown in ${boards} on this tab until reload.`
+      : `${message} This browser blocked storage.`;
   }
   byId('save-note').textContent = message;
   recorded = true;
@@ -238,8 +270,22 @@ function saveScore(event) {
   byId('next').focus();
 }
 
+for (const [period, button] of Object.entries(scoreFilters)) {
+  button.addEventListener('click', () => {
+    scorePeriod = period;
+    scoreFilters.today.setAttribute('aria-pressed', String(period === 'today'));
+    scoreFilters.all.setAttribute('aria-pressed', String(period === 'all'));
+    showScores();
+  });
+}
 window.addEventListener('storage', event => {
-  if (event.key === scoreKey || event.key === null) showScores();
+  if (event.key === scoreKey || event.key === legacyScoreKey || event.key === null) showScores();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const now = Date.now();
+  if (boothDay(now) === scoreDay) scheduleScoreRollover(now);
+  else showScores();
 });
 showScores();
 

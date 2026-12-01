@@ -94,7 +94,8 @@ def check_forecast_and_overload(browser, origin):
                      if OVERLOAD.search(outcome)]
             cargo = read_number(page, "#cargo")
             if risky and cargo:
-                _, key, loss = risky[0]
+                route, key, loss = risky[0]
+                original_warning = route.locator(".route-outcome").inner_text()
                 assert int(loss[1].replace(",", "")) == cargo
                 page.keyboard.press(key)
                 expect(page.locator("#feedback")).to_have_text(
@@ -103,6 +104,9 @@ def check_forecast_and_overload(browser, origin):
                 expect(page.locator("#cargo")).to_have_text("0")
                 expect(page.locator("#heat-number")).to_have_text("0 / 6")
                 expect(page.locator("#banked")).to_have_text(f"{first_cargo:,}")
+                expect(route.locator(".route-outcome")).to_have_text(original_warning)
+                expect(page.locator("#bank")).to_have_attribute("aria-disabled", "true")
+                expect(page.locator(".bank-label")).to_have_text("Bank")
                 return
 
             safe = [forecast for forecast in forecasts if HEAT.fullmatch(forecast[2])]

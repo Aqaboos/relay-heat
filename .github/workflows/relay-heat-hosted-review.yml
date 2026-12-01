@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 env:
-  SOURCE_REVISION: 5339cf0f515653a49204f97cc01506e157aa813e
-  SITE_REVISION: cf700830456b8c15717003b326a0172d5a2b21f4
+  SOURCE_REVISION: bbb2a499cc8d26af49bfb3f9c24120a44ee65b22
+  SITE_REVISION: 5b6b3952129c715689f40d68b2a7a1bcf2edf93d
 
 jobs:
   verify:
@@ -80,7 +80,7 @@ jobs:
         run: python -m pip install playwright==1.65.2
 
       - name: Rules tests
-        run: node --test test/rules.test.cjs
+        run: node --test test/rules.test.cjs test/leaderboard.test.cjs
 
       - name: Booth flow checks
         run: python -B test/browser_checks.py
@@ -93,3 +93,6 @@ jobs:
 
       - name: Decision and final-signal checks
         run: python -B test/decision_checks.py
+
+      - name: Daily leaderboard checks
+        run: python -B test/leaderboard_checks.py

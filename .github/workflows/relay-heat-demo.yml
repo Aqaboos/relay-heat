@@ -1,0 +1,65 @@
+name: Relay Heat hosted demo capture
+
+"on":
+  push:
+    branches: [hosted-review]
+    paths: [.github/workflows/relay-heat-demo.yml]
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_REVISION: bbb2a499cc8d26af49bfb3f9c24120a44ee65b22
+  SITE_REVISION: 5b6b3952129c715689f40d68b2a7a1bcf2edf93d
+
+jobs:
+  capture:
+    runs-on: windows-2025
+    timeout-minutes: 7
+    steps:
+      - name: Fetch capture script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch exact public source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: source
+          persist-credentials: false
+      - name: Fetch exact Pages tree
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SITE_REVISION }}
+          path: pages
+          persist-credentials: false
+      - name: Confirm source and Pages runtime assets match
+        run: |
+          if ((git -C source rev-parse HEAD) -ne $env:SOURCE_REVISION) { throw 'Wrong source revision' }
+          if ((git -C pages rev-parse HEAD) -ne $env:SITE_REVISION) { throw 'Wrong Pages revision' }
+          foreach ($name in @('app.js', 'index.html', 'rules.js', 'style.css')) {
+            $sourceHash = (Get-FileHash -Algorithm SHA256 -LiteralPath "source/$name").Hash
+            $pagesHash = (Get-FileHash -Algorithm SHA256 -LiteralPath "pages/$name").Hash
+            if ($sourceHash -ne $pagesHash) { throw "Runtime asset mismatch for $name" }
+            Write-Output "Matched $name $sourceHash"
+          }
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install capture dependencies
+        run: |
+          python -m pip install playwright==1.65.2 imageio-ffmpeg==0.6.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install ffmpeg
+      - name: Record, encode and extract visual checkpoints
+        run: |
+          python -B capture/record_relay_leaderboard.py source recording --source-revision $env:SOURCE_REVISION --site-revision $env:SITE_REVISION
+      - name: Keep the encoded video and inspection frames
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relay-heat-leaderboard-demo
+          path: recording/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

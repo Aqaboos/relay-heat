@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101313">
+  <title>Relay Heat</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="rules.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div class="identity">
+        <span class="emblem" aria-hidden="true"><i></i><i></i><i></i></span>
+        <h1>Relay<span> Heat</span></h1>
+      </div>
+      <a class="display-link" href="?display=1" target="_blank" rel="noopener">Live display ↗</a>
+    </header>
+
+    <div class="content">
+      <section class="game" aria-label="Relay Heat game">
+        <section class="panel briefing" id="briefing">
+          <div class="briefing-inner">
+            <h2>Bank it<br>before you burn it<span>.</span></h2>
+            <p>Pick one route every three seconds. Going above <strong>6 heat</strong> burns your at-risk points. Hit <strong>Bank</strong> to lock in those points and cool down.</p>
+            <div class="start-bar">
+              <button class="primary" id="start" type="button">Start relay</button>
+              <span>45 seconds · 15 signals</span>
+            </div>
+          </div>
+          <div class="briefing-art" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </section>
+
+        <section id="arena" class="panel arena" aria-label="Track" hidden>
+          <div class="arena-top">
+            <div class="clock"><span>Time left</span><strong id="clock" role="timer">45.0</strong></div>
+            <div class="signal-info">
+              <span id="signal-label">Signal 1 / 15</span>
+              <progress id="signal-time" value="1" max="1" aria-label="Current signal time"></progress>
+            </div>
+            <div class="heat"><span>Heat <strong id="heat-number">0 / 6</strong></span><div id="heat-meter" aria-hidden="true"></div></div>
+          </div>
+          <div class="score-row">
+            <div><span>Banked</span><strong id="banked">0</strong></div>
+            <div><span>At risk</span><strong id="cargo">0</strong></div>
+          </div>
+          <div class="route-row" id="routes">
+            <button class="route" id="left" type="button">
+              <span class="route-label">Left route <kbd>←</kbd></span>
+              <strong class="route-title"></strong>
+              <span class="route-stats"></span>
+            </button>
+            <button class="route" id="right" type="button">
+              <span class="route-label">Right route <kbd>→</kbd></span>
+              <strong class="route-title"></strong>
+              <span class="route-stats"></span>
+            </button>
+          </div>
+          <div class="bank-row">
+            <p id="feedback" aria-live="polite">Choose one route or bank this signal.</p>
+            <button class="bank" id="bank" type="button">Bank <kbd>Space</kbd></button>
+          </div>
+        </section>
+
+        <section id="finish" class="panel finish" hidden>
+          <h2>Relay complete<span>.</span></h2>
+          <p class="final-score"><strong id="final-score">0</strong> points</p>
+          <p id="finish-detail"></p>
+          <form id="score-form">
+            <label for="initials">Your initials</label>
+            <input id="initials" name="initials" maxlength="3" autocomplete="off" spellcheck="false" aria-describedby="save-note">
+            <button class="primary" id="record-score" type="submit">Save score</button>
+          </form>
+          <p id="save-note" aria-live="polite">Optional. Scores stay on this browser.</p>
+          <button class="next" id="next" type="button">Next player →</button>
+        </section>
+      </section>
+
+      <section class="panel live-board" id="live-board" aria-label="Live relay" hidden>
+        <div class="live-heading">
+          <h2>Live relay</h2>
+          <p id="live-state" role="status">Waiting for a player</p>
+        </div>
+        <div class="live-stats" id="live-stats" hidden>
+          <div><span>Time left</span><strong id="live-clock" role="timer">45.0</strong></div>
+          <div><span>Signal</span><strong id="live-signal">1 / 15</strong></div>
+          <div><span>Heat</span><strong id="live-heat">0 / 6</strong></div>
+          <div><span>Banked</span><strong id="live-banked">0</strong></div>
+          <div><span>At risk</span><strong id="live-cargo">0</strong></div>
+        </div>
+      </section>
+
+      <aside class="panel leaderboard" aria-label="Booth leaderboard">
+        <h2>Top relays</h2>
+        <ol id="leaderboard"></ol>
+        <p id="scores-empty">The first score is up for grabs.</p>
+        <a id="return-play" href="index.html" hidden>Back to game</a>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

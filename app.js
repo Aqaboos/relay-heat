@@ -133,7 +133,6 @@ function showChoices(view) {
       : finalSignal ? 'Unbanked at the buzzer' : `Heat ${heat} / ${HEAT_LIMIT} after route.`;
     button.querySelector('.route-outcome').textContent = outcome;
   });
-  bankButton.querySelector('.bank-label').textContent = round.cargo ? `Bank ${cargo}` : 'Bank';
 }
 
 function signalPrompt(view) {
@@ -163,6 +162,8 @@ function renderRound(now) {
     heatBars.forEach((bar, index) => bar.classList.toggle('on', index < round.heat));
     byId('banked').textContent = round.banked.toLocaleString('en-US');
     byId('cargo').textContent = round.cargo.toLocaleString('en-US');
+    bankButton.querySelector('.bank-label').textContent = view.canAct && round.cargo
+      ? `Bank ${round.cargo.toLocaleString('en-US')}` : 'Bank';
     const feedback = byId('feedback');
     const prompt = signalPrompt(view);
     if (feedback.textContent !== prompt) feedback.textContent = prompt;

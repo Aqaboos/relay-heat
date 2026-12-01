@@ -79,7 +79,34 @@ const RelayRules = (() => {
     };
   }
 
-  return { ROUND_MS, BEAT_MS, BEATS, HEAT_LIMIT, BOOTH_SEED, createRound, roundView, previewRoute, act };
+  const LEADERBOARD_LIMIT = 8;
+
+  function boothDay(timestamp) {
+    const date = new Date(timestamp);
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+  }
+
+  function topScoresFor(scores, mode, now) {
+    const day = boothDay(now);
+    const eligible = mode === 'today'
+      ? scores.filter(entry => boothDay(entry.recordedAt) === day)
+      : scores.slice();
+    return eligible.sort((a, b) => b.score - a.score || a.recordedAt - b.recordedAt)
+      .slice(0, LEADERBOARD_LIMIT);
+  }
+
+  function retainLeaderboards(scores, now) {
+    const allTime = topScoresFor(scores, 'all', now);
+    const today = topScoresFor(scores, 'today', now);
+    return [...new Set([...allTime, ...today])];
+  }
+
+  return {
+    ROUND_MS, BEAT_MS, BEATS, HEAT_LIMIT, BOOTH_SEED, createRound, roundView, previewRoute, act,
+    boothDay, topScoresFor, retainLeaderboards,
+  };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = RelayRules;

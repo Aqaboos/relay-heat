@@ -96,8 +96,12 @@
 
       <aside class="panel leaderboard" aria-label="Booth leaderboard">
         <h2>Top relays</h2>
+        <div class="score-filters" role="group" aria-label="Leaderboard period">
+          <button id="scores-today" type="button" aria-controls="leaderboard" aria-pressed="true">Today</button>
+          <button id="scores-all" type="button" aria-controls="leaderboard" aria-pressed="false">All time</button>
+        </div>
         <ol id="leaderboard"></ol>
-        <p id="scores-empty">The first score is up for grabs.</p>
+        <p id="scores-empty">No scores yet today.</p>
         <a id="return-play" href="index.html" hidden>Back to game</a>
       </aside>
     </div>

@@ -42,18 +42,18 @@ def check_live_display(browser, origin):
         page = context.new_page()
         page.on("pageerror", lambda error: page_errors.append(str(error)))
         if use_clock:
-            page.clock.install()
+            page.clock.install(time="2026-12-01T12:00:00Z")
         page.goto(url)
         return page
 
     context.route("**/*", local_only)
     try:
-        display = open_page(origin + "?display=1")
+        display = open_page(origin + "?display=1", use_clock=True)
         expect(display.locator(".game")).to_be_hidden()
         expect(display.locator("#live-state")).to_have_text(IDLE)
         expect(display.locator("#live-stats")).to_be_hidden()
 
-        kiosk = open_page(origin, use_clock=True)
+        kiosk = open_page(origin)
         kiosk.get_by_role("button", name="Start relay").click()
         heated_route = kiosk.locator(".route", has_text=re.compile(r"Heat \+\d+")).first
         heated_route.click()

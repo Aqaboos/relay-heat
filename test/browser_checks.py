@@ -83,7 +83,7 @@ def check_handoffs(browser, origin):
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.clock.install()
+    page.clock.install(time="2026-12-01T12:00:00Z")
     page.goto(origin)
     display = context.new_page()
     display.goto(origin + "?display=1")
@@ -117,7 +117,7 @@ def check_mobile(browser, origin):
 def check_storage_denial(browser, origin):
     page = browser.new_page()
     page.add_init_script("Storage.prototype.setItem = () => { throw new Error('blocked'); };")
-    page.clock.install()
+    page.clock.install(time="2026-12-01T12:00:00Z")
     page.goto(origin)
     amount = bank_round(page, "MEM")
     expect(page.locator("#leaderboard li").first).to_contain_text(f"MEM{amount}")

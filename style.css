@@ -90,6 +90,10 @@ kbd { color: inherit; border: 1px solid #ffffff43; padding: .12rem .32rem; white
 .leaderboard { padding: clamp(15px, 2.5vw, 26px); }
 .leaderboard h2 { margin: 0 0 14px; font-size: clamp(1.3rem, 3vw, 1.9rem); letter-spacing: -.05em; }
 .leaderboard p { color: var(--quiet); }
+.score-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.score-filters button { min-height: 44px; padding: .35rem .6rem; border: 1px solid var(--edge); background: #101613; color: var(--quiet); white-space: nowrap; }
+.score-filters button:hover { border-color: var(--quiet); }
+.score-filters button[aria-pressed="true"] { border-color: var(--lime); background: var(--lime); color: #121606; font-weight: 700; }
 .leaderboard ol { list-style: none; padding: 0; margin: 10px 0 0; }
 .leaderboard li { min-height: 43px; display: grid; grid-template-columns: 25px 1fr auto; align-items: center; gap: 9px; border-top: 1px solid var(--edge); }
 .leaderboard li span:first-child { color: var(--quiet); }
